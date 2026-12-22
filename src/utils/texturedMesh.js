@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { bounds } from './geometry.js';
+import { resizeTextureCanvas } from './textureResolution.js';
 
 // Geometry coordinates are mm, with image Y inverted and origin at the contour bounds.
-export function createModelMesh(geometry, candidate, scale, raster, sideColor = '#808080') {
+export function createModelMesh(geometry, candidate, scale, raster, sideColor = '#808080', maxTextureSize = 0) {
+  const canvas = raster && candidate ? resizeTextureCanvas(raster.canvas, maxTextureSize) : null;
   const solid = new THREE.MeshStandardMaterial({ color: '#7de0d0', metalness: 0.12, roughness: 0.5, side: THREE.DoubleSide });
   if (!raster || !candidate) return { mesh: new THREE.Mesh(geometry, solid), dispose: () => solid.dispose() };
   solid.dispose();
@@ -28,7 +30,7 @@ export function createModelMesh(geometry, candidate, scale, raster, sideColor = 
   }
   if (pos.count > start) geo.addGroup(start,pos.count-start,last);
   geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
-  const texture = new THREE.CanvasTexture(raster.canvas);
+  const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   const face = new THREE.MeshStandardMaterial({map:texture,color:0xffffff,roughness:1,metalness:0});
   const side = new THREE.MeshStandardMaterial({color:sideColor,roughness:0.8,metalness:0});

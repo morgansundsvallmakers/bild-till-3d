@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { countTriangles } from '../utils/indexGeometry.js';
 import { createModelMesh } from '../utils/texturedMesh.js';
 import { orientMesh, UP_OPTIONS } from '../utils/orientation.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -41,5 +42,5 @@ export default function ModelViewer({ geometry, raster, candidate, scale, sideCo
   },[geometry,raster,candidate,scale,sideColor,up]);
   return <section className="panel"><h2>4. 3D-modell</h2><p>Dra för att rotera och använd mushjulet eller två fingrar för att zooma.</p>
     <div className="orientation-controls"><label htmlFor="model-up">Uppåtriktning</label><select id="model-up" value={up} onChange={e=>setUp(e.target.value)} disabled={!geometry}>{UP_OPTIONS.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select>{geometry&&<span className="hint">Den gula pilen visar uppåt vid STL- och GLB-export.</span>}</div>
-    <div className="viewer" ref={host}>{!geometry && <p>Välj en kontur för att se modellen.</p>}</div></section>;
+    <div className="viewer" ref={host}>{!geometry && <p>Välj en kontur för att se modellen.</p>}</div>{geometry&&<p className="hint">Antal trianglar: {countTriangles(geometry).toLocaleString('sv-SE')}</p>}</section>;
 }

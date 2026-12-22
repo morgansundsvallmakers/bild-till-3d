@@ -23,9 +23,16 @@ export function toShape(candidate, scale = 1) {
   const outer = candidate.points;
   const bb = bounds(outer);
   const convert = p => new THREE.Vector2((p.x - bb.minX) * scale, (bb.maxY - p.y) * scale);
-  const shape = new THREE.Shape(convertOrdered(outer, convert));
+  // Three.js expects the outer ring clockwise and every hole counterclockwise.
+  // Marching Squares can stitch either direction; normalize both independently.
+  const contour = convertOrdered(outer, convert);
+  if (!THREE.ShapeUtils.isClockWise(contour)) contour.reverse();
+  const shape = new THREE.Shape(contour);
   for (const hole of candidate.holes || []) {
-    if (hole.length >= 3) shape.holes.push(new THREE.Path(convertOrdered(hole, convert)));
+    if (hole.length < 3) continue;
+    const ring = convertOrdered(hole, convert);
+    if (THREE.ShapeUtils.isClockWise(ring)) ring.reverse();
+    shape.holes.push(new THREE.Path(ring));
   }
   return shape;
 }

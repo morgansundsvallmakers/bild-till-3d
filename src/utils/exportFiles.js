@@ -3,6 +3,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { createModelMesh } from './texturedMesh.js';
 import { STLExporter } from 'three/addons/exporters/STLExporter.js';
 import { bounds, getSize } from './geometry.js';
+import { makeIndexedGeometry } from './indexGeometry.js';
 import { orientMesh, convertToGLTFCoordinates } from './orientation.js';
 
 function download(data, name, type) {
@@ -29,13 +30,16 @@ export function exportSVG(candidate, scale) {
   download(svg, 'bild-till-3d.svg', 'image/svg+xml');
 }
 
-export async function exportGLB(geometry, candidate, scale, raster, sideColor, up) {
-  const model = createModelMesh(geometry, candidate, scale, raster, sideColor);
+export async function exportGLB(geometry, candidate, scale, raster, sideColor, up, maxTextureSize = 0) {
+  const model = createModelMesh(geometry, candidate, scale, raster, sideColor, maxTextureSize);
+  let indexed;
   try {
+    indexed = makeIndexedGeometry(model.mesh.geometry);
+    model.mesh.geometry = indexed;
     // glTF uses meters and Y-up, whereas the existing STL geometry uses mm and Z-up.
     orientMesh(model.mesh, up);
     convertToGLTFCoordinates(model.mesh);
     const binary = await new GLTFExporter().parseAsync(model.mesh, {binary:true});
     download(binary, 'bild-till-3d.glb', 'model/gltf-binary');
-  } finally { model.dispose(); }
+  } finally { indexed?.dispose(); model.dispose(); }
 }
