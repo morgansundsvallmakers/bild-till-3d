@@ -9,6 +9,7 @@ import { startAnalysis, findContoursAsync } from './utils/workerAnalysis.js';
 import { importSVG } from './utils/svgImport.js';
 import { createGeometry } from './utils/geometry.js';
 import { cleanCandidate } from './utils/contourCleanup.js';
+import { simplifyCandidate } from './utils/contourSimplification.js';
 import { DEFAULT_UP } from './utils/orientation.js';
 
 const STEPS = ['Bild','Kontur','Mått','3D'];
@@ -19,6 +20,7 @@ export default function App() {
   const [threshold,setThreshold]=useState(130),[minArea,setMinArea]=useState(80);
   const [showImage,setShowImage]=useState(true), [scale,setScale]=useState(1), [thickness,setThickness]=useState(5);
   const [up,setUp]=useState(DEFAULT_UP);
+  const [toleranceMM,setToleranceMM]=useState(0);
   const [maxTextureSize,setMaxTextureSize]=useState(0);
   const [useTexture,setUseTexture]=useState(true), [sideColor,setSideColor]=useState('#808080');
   const [analysisReady,setAnalysisReady]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
@@ -47,7 +49,7 @@ export default function App() {
         const img=await readRaster(file);
         setRaster(img);setSvgMode(false);setSvgCandidates([]);setScale(1);setChosen(0);
       }
-      setUp(DEFAULT_UP);setFileName(file.name);setStep(1);
+      setUp(DEFAULT_UP);setToleranceMM(0);setFileName(file.name);setStep(1);
     } catch(err){setError(err.message||String(err));}
     finally{setBusy(false);}
   }
@@ -66,7 +68,9 @@ export default function App() {
     return ()=>{active=false;};
   },[raster,svgMode,svgCandidates,analysisReady,threshold,minArea]);
   const originalCandidate=candidates[chosen]||null;
-  const candidate=useMemo(()=>cleanCandidate(originalCandidate),[originalCandidate]);
+  const cleaned=useMemo(()=>cleanCandidate(originalCandidate),[originalCandidate]);
+  const simplification=useMemo(()=>simplifyCandidate(cleaned,scale,toleranceMM),[cleaned,scale,toleranceMM]);
+  const candidate=simplification.candidate;
   const geometry=useMemo(()=>{if(!candidate)return null;try{return createGeometry(candidate,scale,thickness);}catch{return null;}},[candidate,scale,thickness]);
   useEffect(()=>()=>{geometry?.dispose();},[geometry]);
   return <div className="app">
@@ -82,7 +86,7 @@ export default function App() {
     {step===3&&<><section className="panel"><h2>Modellens tjocklek</h2>
       <label className="inline-label">Tjocklek i mm <input type="number" min="0.01" step="0.5" value={thickness} onChange={e=>setThickness(Number(e.target.value))}/></label></section>
       <section className="panel"><label className="inline-label"><input type="checkbox" checked={useTexture && !!raster} disabled={!raster} onChange={e=>setUseTexture(e.target.checked)}/> Använd originalbild som textur</label>{useTexture && raster && <label className="inline-label">Kant- och undersidesfärg <input type="color" value={sideColor} onChange={e=>setSideColor(e.target.value)}/></label>}</section>
-      <ModelViewer up={up} setUp={setUp} geometry={geometry} raster={useTexture?raster:null} candidate={candidate} scale={scale} sideColor={sideColor}/><ExportPanel maxTextureSize={maxTextureSize} setMaxTextureSize={setMaxTextureSize} up={up} candidate={candidate} geometry={geometry} scale={scale} raster={useTexture?raster:null} sideColor={sideColor}/></>}
+      <ModelViewer toleranceMM={toleranceMM} setToleranceMM={setToleranceMM} simplification={simplification} up={up} setUp={setUp} geometry={geometry} raster={useTexture?raster:null} candidate={candidate} scale={scale} sideColor={sideColor}/><ExportPanel maxTextureSize={maxTextureSize} setMaxTextureSize={setMaxTextureSize} up={up} candidate={candidate} geometry={geometry} scale={scale} raster={useTexture?raster:null} sideColor={sideColor}/></>}
     {fileName&&<footer className="row navfoot"><button disabled={step===0} onClick={()=>setStep(s=>Math.max(0,s-1))}>Föregående</button>
       {step<3?<button className="primary" onClick={()=>setStep(s=>Math.min(3,s+1))}>Nästa: {STEPS[step+1]}</button>:
       <span className="hint">Kontrollera alltid storleken i din slicer.</span>}</footer>}

@@ -4,7 +4,7 @@ import { countTriangles } from '../utils/indexGeometry.js';
 import { createModelMesh } from '../utils/texturedMesh.js';
 import { orientMesh, UP_OPTIONS } from '../utils/orientation.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-export default function ModelViewer({ geometry, raster, candidate, scale, sideColor, up, setUp }) {
+export default function ModelViewer({ geometry, raster, candidate, scale, sideColor, up, setUp, toleranceMM, setToleranceMM, simplification }) {
   const host = useRef(null);
   useEffect(() => {
     if (!geometry || !host.current) return;
@@ -42,5 +42,17 @@ export default function ModelViewer({ geometry, raster, candidate, scale, sideCo
   },[geometry,raster,candidate,scale,sideColor,up]);
   return <section className="panel"><h2>4. 3D-modell</h2><p>Dra för att rotera och använd mushjulet eller två fingrar för att zooma.</p>
     <div className="orientation-controls"><label htmlFor="model-up">Uppåtriktning</label><select id="model-up" value={up} onChange={e=>setUp(e.target.value)} disabled={!geometry}>{UP_OPTIONS.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select>{geometry&&<span className="hint">Den gula pilen visar uppåt vid STL- och GLB-export.</span>}</div>
+    <div className="orientation-controls">
+      <label htmlFor="contour-tolerance">Konturförenkling</label>
+      <select id="contour-tolerance" value={toleranceMM} onChange={e=>setToleranceMM(Number(e.target.value))} disabled={!candidate}>
+        <option value={0}>Ingen formförändring (0 mm)</option>
+        <option value={0.1}>0,1 mm</option>
+        <option value={0.25}>0,25 mm</option>
+        <option value={0.5}>0,5 mm</option>
+        <option value={1}>1 mm</option>
+      </select>
+      <span className="hint">Maximal konturavvikelse. Gäller STL, SVG och GLB. Välj 0 mm för att bevara originalformen.</span>
+      {simplification.limited&&<span className="hint" role="status">{simplification.appliedMM>0?'Förenklingen begränsades till '+simplification.appliedMM.toLocaleString('sv-SE')+' mm för att bevara konturer och hål.':'Ingen ytterligare förenkling kunde verifieras. Konturen har behållits.'}</span>}
+    </div>
     <div className="viewer" ref={host}>{!geometry && <p>Välj en kontur för att se modellen.</p>}</div>{geometry&&<p className="hint">Antal trianglar: {countTriangles(geometry).toLocaleString('sv-SE')}</p>}</section>;
 }
