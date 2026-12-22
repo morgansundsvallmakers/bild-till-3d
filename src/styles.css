@@ -6,3 +6,7 @@
 .inline-label input[type=checkbox]{width:18px;height:18px;margin:0;padding:0;flex:0 0 auto;accent-color:#087f86;cursor:pointer}
 .inline-label input[type=color]{width:48px;height:32px;padding:3px;margin:0;flex:0 0 auto;background:#fff;cursor:pointer}
 .inline-label input[type=checkbox]:disabled{cursor:not-allowed}
+
+.orientation-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.orientation-controls select{font:inherit;color:inherit;background:#fff;border:1px solid #a8c1c9;border-radius:7px;padding:8px;max-width:100%}
+.orientation-controls .hint{flex-basis:100%}

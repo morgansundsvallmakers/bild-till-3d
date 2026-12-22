@@ -3,6 +3,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { createModelMesh } from './texturedMesh.js';
 import { STLExporter } from 'three/addons/exporters/STLExporter.js';
 import { bounds, getSize } from './geometry.js';
+import { orientMesh, convertToGLTFCoordinates } from './orientation.js';
 
 function download(data, name, type) {
   const blob = data instanceof Blob ? data : new Blob([data], { type });
@@ -11,10 +12,13 @@ function download(data, name, type) {
   link.href = url; link.download = name; document.body.appendChild(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export function exportSTL(geometry) {
+export function exportSTL(geometry, up) {
   const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial());
-  const binary = new STLExporter().parse(mesh, { binary: true });
-  download(binary, 'bild-till-3d.stl', 'model/stl');
+  try {
+    orientMesh(mesh, up);
+    const binary = new STLExporter().parse(mesh, { binary: true });
+    download(binary, 'bild-till-3d.stl', 'model/stl');
+  } finally { mesh.material.dispose(); }
 }
 export function exportSVG(candidate, scale) {
   const bb = bounds(candidate.points), size = getSize(candidate, scale);
@@ -25,12 +29,12 @@ export function exportSVG(candidate, scale) {
   download(svg, 'bild-till-3d.svg', 'image/svg+xml');
 }
 
-export async function exportGLB(geometry, candidate, scale, raster, sideColor) {
+export async function exportGLB(geometry, candidate, scale, raster, sideColor, up) {
   const model = createModelMesh(geometry, candidate, scale, raster, sideColor);
   try {
     // glTF uses meters and Y-up, whereas the existing STL geometry uses mm and Z-up.
-    model.mesh.scale.setScalar(0.001);
-    model.mesh.rotation.x = -Math.PI / 2;
+    orientMesh(model.mesh, up);
+    convertToGLTFCoordinates(model.mesh);
     const binary = await new GLTFExporter().parseAsync(model.mesh, {binary:true});
     download(binary, 'bild-till-3d.glb', 'model/gltf-binary');
   } finally { model.dispose(); }
