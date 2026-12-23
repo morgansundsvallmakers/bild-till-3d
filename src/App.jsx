@@ -22,6 +22,7 @@ export default function App() {
   const [up,setUp]=useState(DEFAULT_UP);
   const [toleranceMM,setToleranceMM]=useState(0);
   const [maxTextureSize,setMaxTextureSize]=useState(0);
+  const [textureBack,setTextureBack]=useState(false);
   const [useTexture,setUseTexture]=useState(true), [sideColor,setSideColor]=useState('#808080');
   const [analysisReady,setAnalysisReady]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
   useEffect(() => {
@@ -85,8 +86,8 @@ export default function App() {
     {step===2&&<Calibration candidate={originalCandidate} scale={scale} setScale={setScale}/>}
     {step===3&&<><section className="panel"><h2>Modellens tjocklek</h2>
       <label className="inline-label">Tjocklek i mm <input type="number" min="0.01" step="0.5" value={thickness} onChange={e=>setThickness(Number(e.target.value))}/></label></section>
-      <section className="panel"><label className="inline-label"><input type="checkbox" checked={useTexture && !!raster} disabled={!raster} onChange={e=>setUseTexture(e.target.checked)}/> Använd originalbild som textur</label>{useTexture && raster && <label className="inline-label">Kant- och undersidesfärg <input type="color" value={sideColor} onChange={e=>setSideColor(e.target.value)}/></label>}</section>
-      <ModelViewer toleranceMM={toleranceMM} setToleranceMM={setToleranceMM} simplification={simplification} up={up} setUp={setUp} geometry={geometry} raster={useTexture?raster:null} candidate={candidate} scale={scale} sideColor={sideColor}/><ExportPanel maxTextureSize={maxTextureSize} setMaxTextureSize={setMaxTextureSize} up={up} candidate={candidate} geometry={geometry} scale={scale} raster={useTexture?raster:null} sideColor={sideColor}/></>}
+      <section className="panel"><label className="inline-label"><input type="checkbox" checked={useTexture && !!raster} disabled={!raster} onChange={e=>setUseTexture(e.target.checked)}/> Använd originalbild som textur</label>{useTexture && raster && <><label className="inline-label"><input type="checkbox" checked={textureBack} onChange={e=>setTextureBack(e.target.checked)}/> Textur även på baksidan</label><label className="inline-label">{textureBack?'Kantfärg':'Kant- och undersidesfärg'} <input type="color" value={sideColor} onChange={e=>setSideColor(e.target.value)}/></label></>}</section>
+      <ModelViewer textureBack={textureBack} toleranceMM={toleranceMM} setToleranceMM={setToleranceMM} simplification={simplification} up={up} setUp={setUp} geometry={geometry} raster={useTexture?raster:null} candidate={candidate} scale={scale} sideColor={sideColor}/><ExportPanel textureBack={textureBack} maxTextureSize={maxTextureSize} setMaxTextureSize={setMaxTextureSize} up={up} candidate={candidate} geometry={geometry} scale={scale} raster={useTexture?raster:null} sideColor={sideColor}/></>}
     {fileName&&<footer className="row navfoot"><button disabled={step===0} onClick={()=>setStep(s=>Math.max(0,s-1))}>Föregående</button>
       {step<3?<button className="primary" onClick={()=>setStep(s=>Math.min(3,s+1))}>Nästa: {STEPS[step+1]}</button>:
       <span className="hint">Kontrollera alltid storleken i din slicer.</span>}</footer>}

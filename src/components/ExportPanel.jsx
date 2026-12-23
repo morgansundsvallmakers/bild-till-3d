@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { textureDimensions } from '../utils/textureResolution.js';
 import { exportSTL, exportSVG, exportGLB } from '../utils/exportFiles.js';
-export default function ExportPanel({ candidate, geometry, scale, raster, sideColor, up, maxTextureSize, setMaxTextureSize }) {
+export default function ExportPanel({ candidate, geometry, scale, raster, sideColor, up, maxTextureSize, setMaxTextureSize, textureBack }) {
   const [busy,setBusy]=useState(false), [error,setError]=useState('');
-  async function saveGLB(){setBusy(true);setError('');try{await exportGLB(geometry,candidate,scale,raster,sideColor,up,maxTextureSize);}catch(err){setError(err.message||String(err));}finally{setBusy(false);}}
+  async function saveGLB(){setBusy(true);setError('');try{await exportGLB(geometry,candidate,scale,raster,sideColor,up,maxTextureSize,textureBack);}catch(err){setError(err.message||String(err));}finally{setBusy(false);}}
   const textureSize = raster && textureDimensions(raster.width, raster.height, maxTextureSize);
   return <section className="panel">
     <h2>Export</h2><p>STL för 3D-utskrift, SVG för exempelvis Inkscape och Carbide Create.</p>

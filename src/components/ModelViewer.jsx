@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { countTriangles } from '../utils/indexGeometry.js';
-import { createModelMesh } from '../utils/texturedMesh.js';
+import { createModelMesh, setTextureGroups } from '../utils/texturedMesh.js';
 import { orientMesh, UP_OPTIONS } from '../utils/orientation.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-export default function ModelViewer({ geometry, raster, candidate, scale, sideColor, up, setUp, toleranceMM, setToleranceMM, simplification }) {
+export default function ModelViewer({ geometry, raster, candidate, scale, sideColor, up, setUp, toleranceMM, setToleranceMM, simplification, textureBack }) {
   const host = useRef(null);
+  const texturedGeometry = useRef(null);
   useEffect(() => {
     if (!geometry || !host.current) return;
     const node = host.current, width = node.clientWidth || 600, height = node.clientHeight || 360;
@@ -15,6 +16,7 @@ export default function ModelViewer({ geometry, raster, candidate, scale, sideCo
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.setSize(width, height); node.appendChild(renderer.domElement);
     const model = createModelMesh(geometry, candidate, scale, raster, sideColor);
+    texturedGeometry.current = raster && candidate ? model.mesh.geometry : null;
     const mesh = orientMesh(model.mesh, up); scene.add(mesh);
     const box = new THREE.Box3().setFromObject(mesh), center = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
     mesh.position.sub(center);
@@ -38,8 +40,12 @@ export default function ModelViewer({ geometry, raster, candidate, scale, sideCo
     draw();
     const observer=new ResizeObserver(()=>{if(!node.isConnected)return; const w=node.clientWidth||600,h=node.clientHeight||360;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);});
     observer.observe(node);
-    return ()=>{stopped=true;cancelAnimationFrame(frame);observer.disconnect();controls.dispose();renderer.dispose();model.dispose();arrow.dispose();renderer.domElement.remove();};
+    return ()=>{texturedGeometry.current=null;stopped=true;cancelAnimationFrame(frame);observer.disconnect();controls.dispose();renderer.dispose();model.dispose();arrow.dispose();renderer.domElement.remove();};
   },[geometry,raster,candidate,scale,sideColor,up]);
+  // Changing only the rear material should not reset the orbit camera.
+  useEffect(() => {
+    if (texturedGeometry.current) setTextureGroups(texturedGeometry.current, textureBack);
+  }, [geometry,raster,candidate,scale,sideColor,up,textureBack]);
   return <section className="panel"><h2>4. 3D-modell</h2><p>Dra för att rotera och använd mushjulet eller två fingrar för att zooma.</p>
     <div className="orientation-controls"><label htmlFor="model-up">Uppåtriktning</label><select id="model-up" value={up} onChange={e=>setUp(e.target.value)} disabled={!geometry}>{UP_OPTIONS.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select>{geometry&&<span className="hint">Den gula pilen visar uppåt vid STL- och GLB-export.</span>}</div>
     <div className="orientation-controls">

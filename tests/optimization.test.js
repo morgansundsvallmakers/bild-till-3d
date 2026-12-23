@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { cleanRing, cleanCandidate } from '../src/utils/contourCleanup.js';
 import { createGeometry, bounds, signedArea } from '../src/utils/geometry.js';
 import { makeIndexedGeometry, countTriangles } from '../src/utils/indexGeometry.js';
-import { createModelMesh } from '../src/utils/texturedMesh.js';
+import { createModelMesh, setTextureGroups } from '../src/utils/texturedMesh.js';
 import { textureDimensions } from '../src/utils/textureResolution.js';
 
 const p = (x,y) => ({x,y});
@@ -127,8 +127,8 @@ test('GLB pipeline uses indexed geometry, unchanged UVs and resized texture canv
   const raster={canvas:new Canvas(831,904),width:831,height:904};
   try {
     let baseline;
-    for(const max of [0,512,256]){
-      await exportGLB(geometry,candidate,2,raster,'#808080','imageTop',max);
+    for(const [max,textureBack] of [[0,false],[512,false],[256,false],[512,true]]){
+      await exportGLB(geometry,candidate,2,raster,'#808080','imageTop',max,textureBack);
       const glb=Buffer.from(await blob.arrayBuffer()),jsonLength=glb.readUInt32LE(12);
       const doc=JSON.parse(glb.subarray(20,20+jsonLength).toString());
       const imageView=doc.bufferViews[doc.images[0].bufferView],imageOffset=20+jsonLength+8+(imageView.byteOffset||0);
@@ -136,7 +136,11 @@ test('GLB pipeline uses indexed geometry, unchanged UVs and resized texture canv
       assert.equal(glb.readUInt32BE(imageOffset+16),dims.width);
       assert.equal(glb.readUInt32BE(imageOffset+20),dims.height);
       const primitives=doc.meshes[0].primitives,accessors=doc.accessors;
-      assert.equal(primitives.length,3);
+      assert.equal(primitives.length,textureBack?2:3);
+      assert.equal(doc.images.length,1);
+      assert.equal(doc.textures.length,1);
+      const texturedTriangles=primitives.filter(p=>doc.materials[p.material].pbrMetallicRoughness.baseColorTexture).reduce((sum,p)=>sum+accessors[p.indices].count/3,0);
+      assert.equal(texturedTriangles,textureBack?geometry.groups[0].count/3:geometry.groups[0].count/6);
       assert.equal(primitives.reduce((sum,p)=>sum+accessors[p.indices].count/3,0),countTriangles(geometry));
       assert.ok(accessors[primitives[0].attributes.POSITION].count<geometry.attributes.position.count);
       const uv=accessors[primitives[0].attributes.TEXCOORD_0],view=doc.bufferViews[uv.bufferView];
@@ -151,4 +155,24 @@ test('GLB pipeline uses indexed geometry, unchanged UVs and resized texture canv
     geometry.dispose();globalThis.document=oldDocument;globalThis.HTMLCanvasElement=oldCanvas;globalThis.FileReader=oldReader;
     URL.createObjectURL=oldCreate;URL.revokeObjectURL=oldRevoke;
   }
+});
+
+test('back texture shares UVs and keeps wall triangles solid even for thin shapes', () => {
+  const candidate={points:[p(15,30),p(70,30),p(50,90),p(15,80)],holes:[]};
+  const geometry=createGeometry(candidate,2,0.0000005);
+  const raster={canvas:{width:100,height:120},width:100,height:120};
+  const model=createModelMesh(geometry,candidate,2,raster);
+  const geo=model.mesh.geometry, pos=geo.attributes.position;
+  const uv=geo.attributes.uv.array.slice();
+  function verify(back){
+    const top=geo.boundingBox.max.z,bottom=geo.boundingBox.min.z;
+    for(const group of geo.groups)for(let i=group.start;i<group.start+group.count;i+=3){
+      const on=z=>[i,i+1,i+2].every(j=>pos.getZ(j)===z);
+      assert.equal(group.materialIndex,on(top)||(back&&on(bottom))?0:1);
+    }
+    assert.equal(countTriangles(geo),countTriangles(geometry));
+    assert.deepEqual(geo.attributes.uv.array,uv);
+  }
+  verify(false);setTextureGroups(geo,true);verify(true);setTextureGroups(geo,false);verify(false);
+  model.dispose();geometry.dispose();
 });

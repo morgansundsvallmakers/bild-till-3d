@@ -30,8 +30,8 @@ export function exportSVG(candidate, scale) {
   download(svg, 'bild-till-3d.svg', 'image/svg+xml');
 }
 
-export async function exportGLB(geometry, candidate, scale, raster, sideColor, up, maxTextureSize = 0) {
-  const model = createModelMesh(geometry, candidate, scale, raster, sideColor, maxTextureSize);
+export async function exportGLB(geometry, candidate, scale, raster, sideColor, up, maxTextureSize = 0, textureBack = false) {
+  const model = createModelMesh(geometry, candidate, scale, raster, sideColor, maxTextureSize, textureBack);
   let indexed;
   try {
     indexed = makeIndexedGeometry(model.mesh.geometry);
