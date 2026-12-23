@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import vm from 'node:vm';
+import { marchingSquares } from '../src/workers/marchingSquares.js';
 import * as THREE from 'three';
 import { cleanRing, cleanCandidate } from '../src/utils/contourCleanup.js';
 import { createGeometry, bounds, signedArea } from '../src/utils/geometry.js';
@@ -26,13 +25,11 @@ test('closed ring cleanup preserves corners, seam, and a tiny notch', () => {
 });
 
 test('Marching Squares rectangle shrinks from 11612 to 28 triangles, unchanged bounds', () => {
-  const context = vm.createContext({ self:{postMessage(){}} });
-  vm.runInContext(fs.readFileSync(new URL('../src/workers/opencv.worker.js',import.meta.url),'utf8'),context);
   const w = 831, h = 904, pixels = new Uint8ClampedArray(w*h*4);
   for(let y=22;y<882;y++)for(let x=119;x<711;x++){
     const i=(y*w+x)*4;pixels[i]=pixels[i+1]=pixels[i+2]=pixels[i+3]=255;
   }
-  const points=context.marchingSquares(pixels,w,h,130)[0];
+  const points=marchingSquares(pixels,w,h,130)[0];
   const candidate={points,holes:[]}, cleaned=cleanCandidate(candidate);
   const original=createGeometry(candidate,199/592,5), result=createGeometry(cleaned,199/592,5);
   assert.equal(countTriangles(original),11612);

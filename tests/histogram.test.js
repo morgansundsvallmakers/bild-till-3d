@@ -1,11 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import vm from 'node:vm';
+import { marchingSquares } from '../src/workers/marchingSquares.js';
+import { buildCandidates } from '../src/workers/contourTopology.js';
 import { grayscaleHistogram } from '../src/utils/histogram.js';
 
-const c=vm.createContext({self:{postMessage(){}}});
-vm.runInContext(fs.readFileSync(new URL('../src/workers/opencv.worker.js',import.meta.url),'utf8'),c);
 const w=60,h=50;
 function image(fn){
   const pixels=new Uint8ClampedArray(w*h*4);
@@ -16,7 +14,7 @@ function image(fn){
   return pixels;
 }
 const rect=(x,y)=>x>10&&x<40&&y>10&&y<40;
-const windowCandidates=(data,lo,hi)=>c.buildCandidates(c.marchingSquares(data,w,h,lo,hi),10,true);
+const windowCandidates=(data,lo,hi)=>buildCandidates(marchingSquares(data,w,h,lo,hi),10,true);
 
 test('histogram counts all pixels using the segmentation luminance weights',()=>{
   const data=new Uint8ClampedArray([0,0,0,255,255,255,255,255,255,0,0,255,0,255,0,255,0,0,255,255]);
@@ -29,8 +27,8 @@ test('histogram counts all pixels using the segmentation luminance weights',()=>
 test('ordinary threshold keeps original bright/dark contour behavior',()=>{
   const bright=image((x,y)=>rect(x,y)?200:20);
   const dark=image((x,y)=>rect(x,y)?20:200);
-  const a=c.buildCandidates(c.marchingSquares(bright,w,h,130),10);
-  const b=c.buildCandidates(c.marchingSquares(dark,w,h,130),10);
+  const a=buildCandidates(marchingSquares(bright,w,h,130),10);
+  const b=buildCandidates(marchingSquares(dark,w,h,130),10);
   assert.equal(a.length,1);assert.equal(b.length,1);
   assert.equal(a[0].holes.length,0);assert.equal(b[0].holes.length,0);
 });

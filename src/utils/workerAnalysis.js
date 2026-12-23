@@ -3,7 +3,7 @@ let worker=null, readyPromise=null, serial=0, pending=new Map();
 export function startAnalysis(onStatus) {
   if (readyPromise) return readyPromise;
   readyPromise=new Promise((resolve,reject)=>{
-    worker=new Worker(new URL('../workers/opencv.worker.js',import.meta.url));
+    worker=new Worker(new URL('../workers/contour.worker.js',import.meta.url), {type:'module'});
     const timeout=setTimeout(()=>{
       onStatus?.('Tidsgräns: bildanalysen svarade inte inom 30 sekunder.');
       stopAnalysis();

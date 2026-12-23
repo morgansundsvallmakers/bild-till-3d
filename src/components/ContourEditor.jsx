@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import HistogramControls from './HistogramControls.jsx';
 
-export default function ContourEditor({ raster, candidates, chosen, onChoose, threshold, setThreshold,
-  minArea, setMinArea, showImage, setShowImage, svgMode, intensityMode, setIntensityMode, windowLow, setWindowLow, windowHigh, setWindowHigh }) {
+export default function ContourEditor({ raster, candidates, chosen, onChoose, segmentation, showImage, setShowImage, svgMode }) {
+  const {threshold,setThreshold,mode,setMode,windowLow,windowHigh,setLow,setHigh,minArea,setMinArea}=segmentation;
   const [zoom, setZoom] = useState(1), [offset, setOffset] = useState({ x: 0, y: 0 });
   const pointer = useRef(null);
   const viewW = raster?.width || 900, viewH = raster?.height || 650;
@@ -13,7 +13,7 @@ export default function ContourEditor({ raster, candidates, chosen, onChoose, th
   return <section className="panel">
     <h2>2. Konturer</h2>
     {!svgMode && raster && <>
-    <HistogramControls raster={raster} threshold={threshold} setThreshold={setThreshold} mode={intensityMode} setMode={setIntensityMode} low={windowLow} setLow={setWindowLow} high={windowHigh} setHigh={setWindowHigh}/>
+    <HistogramControls raster={raster} threshold={threshold} setThreshold={setThreshold} mode={mode} setMode={setMode} low={windowLow} setLow={setLow} high={windowHigh} setHigh={setHigh}/>
     <div className="controls">
       <label>Minsta detalj <output>{minArea} px²</output><input type="range" min="10" max="3000" step="10" value={minArea} onChange={e => setMinArea(Number(e.target.value))} /></label>
       <label className="check"><input type="checkbox" checked={showImage} onChange={e => setShowImage(e.target.checked)} /> Visa originalbild</label>

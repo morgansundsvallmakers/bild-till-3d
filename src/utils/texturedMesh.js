@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { bounds } from './geometry.js';
+import { bounds } from './polygon.js';
+import { modelCoordinates } from './modelCoordinates.js';
 import { resizeTextureCanvas } from './textureResolution.js';
 
 // ExtrudeGeometry is non-indexed. Assign the same material to either cap;
@@ -29,14 +30,15 @@ export function createModelMesh(geometry, candidate, scale, raster, sideColor = 
   solid.dispose();
   const geo = geometry.clone();
   const pos = geo.getAttribute('position');
-  const bb = bounds(candidate.points);
+  const coordinates = modelCoordinates(bounds(candidate.points),scale);
   const uv = new Float32Array(pos.count * 2);
   setTextureGroups(geo, textureBack);
   // Identical UVs on both caps match even asymmetric contours. From the
   // reverse side the image appears mirrored, without duplicating its data.
   for (let j=0;j<pos.count;j++) {
-    uv[2*j] = (bb.minX + pos.getX(j)/scale)/raster.width;
-    uv[2*j+1] = 1 - (bb.maxY - pos.getY(j)/scale)/raster.height;
+    const {x,y}=coordinates.toImage(pos.getX(j),pos.getY(j));
+    uv[2*j] = x/raster.width;
+    uv[2*j+1] = 1 - y/raster.height;
   }
   geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
   const texture = new THREE.CanvasTexture(canvas);
