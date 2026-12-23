@@ -35,7 +35,7 @@ export function startAnalysis(onStatus) {
   });
   return readyPromise;
 }
-export async function findContoursAsync(canvas,threshold,minArea,upper=null) {
+export async function findContoursAsync(canvas,threshold,minArea,upper=null,windows=null) {
   if(!worker)throw new Error('Worker saknas.');
   const context=canvas.getContext('2d',{willReadFrequently:true});
   const image=context.getImageData(0,0,canvas.width,canvas.height);
@@ -43,7 +43,7 @@ export async function findContoursAsync(canvas,threshold,minArea,upper=null) {
   const id=++serial;
   return new Promise((resolve,reject)=>{
     pending.set(id,{resolve,reject});
-    worker.postMessage({type:'analyze',id,pixels,width:canvas.width,height:canvas.height,threshold,minArea,upper},[pixels]);
+    worker.postMessage({type:'analyze',id,pixels,width:canvas.width,height:canvas.height,threshold,minArea,upper,windows},[pixels]);
   });
 }
 export function stopAnalysis(){

@@ -1,11 +1,15 @@
-import { marchingSquares } from './marchingSquares.js';
+import { marchingSquares, marchingWindowRegions } from './marchingSquares.js';
 import { buildCandidates } from './contourTopology.js';
 
 // Worker entry point: only the message protocol lives here.
-function analyse({ id, pixels, width, height, threshold, minArea, upper = null }) {
+function analyse({ id, pixels, width, height, threshold, minArea, upper = null, windows = null }) {
   const data = new Uint8ClampedArray(pixels);
-  const loops = marchingSquares(data,width,height,threshold,upper);
-  const candidates = buildCandidates(loops,minArea,upper !== null);
+  const candidates = windows===null
+    ? buildCandidates(marchingSquares(data,width,height,threshold,upper),minArea,upper!==null)
+    : marchingWindowRegions(data,width,height,windows)
+        .flatMap(loops=>buildCandidates(loops,minArea,true))
+        .sort((a,b)=>b.area-a.area).slice(0,30)
+        .map((candidate,id)=>({...candidate,id}));
   self.postMessage({ type:'result', id, candidates });
 }
 self.onmessage = event => {

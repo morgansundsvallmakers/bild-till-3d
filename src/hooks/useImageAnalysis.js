@@ -3,7 +3,7 @@ import { readRaster } from '../utils/imageProcessing.js';
 import { importSVG } from '../utils/svgImport.js';
 import { startAnalysis, findContoursAsync } from '../utils/workerAnalysis.js';
 
-export function useImageAnalysis({low, high, minArea}) {
+export function useImageAnalysis({threshold, activeWindows, minArea}) {
   const [fileName,setFileName]=useState('');
   const [raster,setRaster]=useState(null), [svgMode,setSvgMode]=useState(false);
   const [svgCandidates,setSvgCandidates]=useState([]), [candidates,setCandidates]=useState([]);
@@ -58,15 +58,15 @@ export function useImageAnalysis({low, high, minArea}) {
     if(svgMode){setCandidates(svgCandidates);return;}
     if(!raster||!analysisReady)return;
     let active=true;
-    const timer=setTimeout(()=>findContoursAsync(raster.canvas,low,minArea,high)
+    const timer=setTimeout(()=>findContoursAsync(raster.canvas,threshold,minArea,null,activeWindows)
       .then(found=>{
         if(!active)return;
         setCandidates(found);resetSelection();
-        setError(found.length?'':high===null?'Inga konturer hittades. Prova ett annat tröskelvärde.':'Inga konturer hittades. Prova att ändra intensitetsfönstret.');
+        setError(found.length?'':activeWindows===null?'Inga konturer hittades. Prova ett annat tröskelvärde.':'Inga konturer hittades. Prova att ändra intensitetsfönstren.');
       })
       .catch(err=>{if(active)setError('Bildanalysen misslyckades: '+err.message);}),80);
     return ()=>{active=false;clearTimeout(timer);};
-  },[raster,svgMode,svgCandidates,analysisReady,low,high,minArea,resetSelection]);
+  },[raster,svgMode,svgCandidates,analysisReady,threshold,activeWindows,minArea,resetSelection]);
 
   const selectedCandidates=useMemo(()=>selectedIndices.map(i=>candidates[i]).filter(Boolean),[selectedIndices,candidates]);
   return {fileName,raster,svgMode,candidates,selectedIndices,multiSelect,changeMultiSelect,selectAll,clearSelection,choose,selectedCandidates,busy,error,importFile};

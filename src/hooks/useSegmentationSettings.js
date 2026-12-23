@@ -1,18 +1,28 @@
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { nextWindow } from '../utils/intensityWindows.js';
 
-// Window settings are stored as a list, although the current UI edits one.
 export function useSegmentationSettings() {
   const [threshold, setThreshold] = useState(130);
   const [minArea, setMinArea] = useState(80);
   const [mode, setMode] = useState('threshold');
-  const [windows, setWindows] = useState([{low:80,high:180}]);
-  const {low:windowLow,high:windowHigh} = windows[0];
-  const setLow = low => setWindows(current => current.map((item,i) => i===0 ? {...item,low} : item));
-  const setHigh = high => setWindows(current => current.map((item,i) => i===0 ? {...item,high} : item));
+  const [windows, setWindows] = useState([{id:0,low:80,high:180}]);
+  const nextId=useRef(1);
+  const setBoundary=(id,handle,value)=>setWindows(current=>current.map(item=>{
+    if(item.id!==id)return item;
+    const v=Math.max(0,Math.min(255,Math.round(value)));
+    return handle==='low'?{...item,low:Math.min(v,item.high-1)}:{...item,high:Math.max(v,item.low+1)};
+  }));
+  const available=useMemo(()=>nextWindow(windows),[windows]);
+  const addWindow=()=>{
+    if(!available)return;
+    const id=nextId.current++;
+    setWindows(current=>[...current,{id,...available}]);
+    return id;
+  };
+  const removeWindow=id=>setWindows(current=>current.length>1?current.filter(w=>w.id!==id):current);
   return {
-    mode, setMode, threshold, setThreshold, minArea, setMinArea,
-    windowLow, windowHigh, setLow, setHigh,
-    low: mode==='window'?windowLow:threshold,
-    high: mode==='window'?windowHigh:null,
+    mode,setMode,threshold,setThreshold,minArea,setMinArea,
+    windows,setBoundary,addWindow,removeWindow,canAddWindow:!!available,
+    activeWindows:mode==='window'?windows:null,
   };
 }

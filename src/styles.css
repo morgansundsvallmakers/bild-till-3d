@@ -22,3 +22,10 @@
 .histogram-ranges label span{display:flex;justify-content:space-between;gap:8px}
 .histogram-ranges input{width:100%;accent-color:#087f86;margin:0}
 .histogram-hint{margin:8px 0 0}
+.histogram-windows{margin-top:10px}
+.histogram-window-list{justify-content:flex-start;gap:6px}
+.histogram-window-list button{display:inline-flex;align-items:center;gap:6px;font-size:.84rem;padding:7px 10px}
+.window-swatch{display:inline-block;width:11px;height:11px;border-radius:3px;flex-shrink:0}
+.histogram-windows .histogram-ranges input{accent-color:var(--window-color,#087f86)}
+.histogram-window-actions{justify-content:flex-start;margin-top:12px;gap:8px}
+.histogram-window-actions button{font-size:.84rem;padding:7px 10px}

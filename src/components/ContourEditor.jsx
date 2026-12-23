@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import HistogramControls from './HistogramControls.jsx';
 
 export default function ContourEditor({ raster, candidates, selectedIndices, onChoose, multiSelect, setMultiSelect, onSelectAll, onClearSelection, segmentation, showImage, setShowImage, svgMode }) {
-  const {threshold,setThreshold,mode,setMode,windowLow,windowHigh,setLow,setHigh,minArea,setMinArea}=segmentation;
+  const {minArea,setMinArea}=segmentation;
   const [zoom, setZoom] = useState(1), [offset, setOffset] = useState({ x: 0, y: 0 });
   const pointer = useRef(null);
   const viewW = raster?.width || 900, viewH = raster?.height || 650;
@@ -13,7 +13,7 @@ export default function ContourEditor({ raster, candidates, selectedIndices, onC
   return <section className="panel">
     <h2>2. Konturer</h2>
     {!svgMode && raster && <>
-    <HistogramControls raster={raster} threshold={threshold} setThreshold={setThreshold} mode={mode} setMode={setMode} low={windowLow} setLow={setLow} high={windowHigh} setHigh={setHigh}/>
+    <HistogramControls raster={raster} segmentation={segmentation}/>
     <div className="controls">
       <label>Minsta detalj <output>{minArea} px²</output><input type="range" min="10" max="3000" step="10" value={minArea} onChange={e => setMinArea(Number(e.target.value))} /></label>
       <label className="check"><input type="checkbox" checked={showImage} onChange={e => setShowImage(e.target.checked)} /> Visa originalbild</label>
@@ -23,7 +23,7 @@ export default function ContourEditor({ raster, candidates, selectedIndices, onC
       {multiSelect&&<><button type="button" disabled={!candidates.length} onClick={onSelectAll}>Markera alla</button>
       <button type="button" disabled={!selectedIndices.some(i=>candidates[i])} onClick={onClearSelection}>Avmarkera alla</button></>}
     </div>
-    {multiSelect&&<p className="hint">Valda konturer behåller sina relativa lägen och får samma tjocklek. Hål hör till respektive kontur. Delarna slås inte ihop. {!svgMode?"Ändrad tröskel eller minsta detalj återställer valet.":"Välj endast former som inte överlappar."}</p>}
+    {multiSelect&&<p className="hint">Valda konturer behåller sina relativa lägen och får samma tjocklek. Hål hör till respektive kontur. Delarna slås inte ihop. {!svgMode?"Ändrad segmentering eller minsta detalj återställer valet.":"Välj endast former som inte överlappar."}</p>}
     <div className="canvas-wrap">
       <svg viewBox={`0 0 ${viewW} ${viewH}`} aria-label="Välj kontur" role="img"
         onPointerDown={panStart} onPointerMove={panMove} onPointerUp={() => pointer.current = null}
