@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { bounds } from './polygon.js';
+import { selectionBounds } from './contourSelection.js';
 import { modelCoordinates } from './modelCoordinates.js';
 import { resizeTextureCanvas } from './textureResolution.js';
 
@@ -30,7 +30,7 @@ export function createModelMesh(geometry, candidate, scale, raster, sideColor = 
   solid.dispose();
   const geo = geometry.clone();
   const pos = geo.getAttribute('position');
-  const coordinates = modelCoordinates(bounds(candidate.points),scale);
+  const coordinates = modelCoordinates(selectionBounds(candidate),scale);
   const uv = new Float32Array(pos.count * 2);
   setTextureGroups(geo, textureBack);
   // Identical UVs on both caps match even asymmetric contours. From the

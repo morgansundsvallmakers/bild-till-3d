@@ -60,5 +60,5 @@ export default function ModelViewer({ geometry, raster, candidate, scale, sideCo
       <span className="hint">Maximal konturavvikelse. Gäller STL, SVG och GLB. Välj 0 mm för att bevara originalformen.</span>
       {simplification.limited&&<span className="hint" role="status">{simplification.appliedMM>0?'Förenklingen begränsades till '+simplification.appliedMM.toLocaleString('sv-SE')+' mm för att bevara konturer och hål.':'Ingen ytterligare förenkling kunde verifieras. Konturen har behållits.'}</span>}
     </div>
-    <div className="viewer" ref={host}>{!geometry && <p>Välj en kontur för att se modellen.</p>}</div>{geometry&&<p className="hint">Antal trianglar: {countTriangles(geometry).toLocaleString('sv-SE')}</p>}</section>;
+    <div className="viewer" ref={host}>{!geometry && <p>Välj minst en kontur för att se modellen.</p>}</div>{geometry&&<p className="hint">Antal trianglar: {countTriangles(geometry).toLocaleString('sv-SE')}</p>}</section>;
 }

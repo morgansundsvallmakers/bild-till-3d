@@ -1,6 +1,12 @@
 # bild-till-3d
 Omvandla fotografier och skannade bilder till måttriktiga 2D-konturer och enkla 3D-modeller direkt i webbläsaren
 
+## Flera konturer
+
+I kontursteget kan du slå på **Välj flera konturer** och markera delar i bilden eller i konturlistan. Alla valda delar behåller sina relativa lägen, sina hål och en gemensam kalibrering och tjocklek. STL, SVG och GLB exporterar hela urvalet i en fil; delarna extruderas var för sig, utan boolska operationer. I SVG-import ska de valda fyllda formerna därför inte överlappa. GLB-texturen utgår från samma originalbild för alla delar.
+
+När tröskeln eller minsta detalj ändras beräknas konturerna på nytt och urvalet återgår till den största konturen. Bildanalysen visar som tidigare högst 30 konturer.
+
 ## Utveckling
 
 - `npm ci` – installera beroenden

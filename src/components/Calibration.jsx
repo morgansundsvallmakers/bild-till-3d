@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { getSize } from '../utils/geometry.js';
+import { asCandidates, selectionBounds } from '../utils/contourSelection.js';
 
 export default function Calibration({ candidate, scale, setScale }) {
   const [distance, setDistance] = useState('');
@@ -10,9 +11,7 @@ export default function Calibration({ candidate, scale, setScale }) {
   if (!candidate) return null;
 
   const size = getSize(candidate, scale);
-  const xs = candidate.points.map(p => p.x), ys = candidate.points.map(p => p.y);
-  const minX = Math.min(...xs), maxX = Math.max(...xs);
-  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  const {minX,maxX,minY,maxY}=selectionBounds(candidate);
   const w = Math.max(1, maxX - minX), h = Math.max(1, maxY - minY);
   const lineSize = Math.max(w, h) / 230;
   const path = ps => ps.map((p,i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join(' ') + ' Z';
@@ -71,10 +70,10 @@ export default function Calibration({ candidate, scale, setScale }) {
       viewBox={`${minX-w*.04} ${minY-h*.04} ${w*1.08} ${h*1.08}`}
       onPointerDown={onBackgroundDown}>
       <rect data-background="true" x={minX-w*.04} y={minY-h*.04} width={w*1.08} height={h*1.08} fill="transparent" />
-      <path data-background="true"
-        d={[path(candidate.points),...(candidate.holes||[]).map(path)].join(' ')}
+      {asCandidates(candidate).map((region,i)=><path key={i} data-background="true"
+        d={[path(region.points),...(region.holes||[]).map(path)].join(' ')}
         fill="#d3e9ee" fillRule="evenodd" stroke="#236078" strokeWidth={lineSize}
-        style={{pointerEvents:'none'}} />
+        style={{pointerEvents:'none'}} />)}
       {points.length === 2 && <line x1={points[0].x} y1={points[0].y} x2={points[1].x} y2={points[1].y}
         stroke="#d45521" strokeWidth={lineSize*1.3} pointerEvents="none"/>}
       {points.map((p,i) => <g key={i} transform={`translate(${p.x} ${p.y})`}

@@ -7,9 +7,19 @@ export function useImageAnalysis({low, high, minArea}) {
   const [fileName,setFileName]=useState('');
   const [raster,setRaster]=useState(null), [svgMode,setSvgMode]=useState(false);
   const [svgCandidates,setSvgCandidates]=useState([]), [candidates,setCandidates]=useState([]);
-  // The UI still selects one contour; represent that selection as a list.
+  // Indices are local to the current analysis; reset them when it changes.
   const [selectedIndices,setSelectedIndices]=useState([0]);
-  const choose=useCallback(index=>setSelectedIndices([index]),[]);
+  const [multiSelect,setMultiSelect]=useState(false);
+  const resetSelection=useCallback(()=>setSelectedIndices([0]),[]);
+  const choose=index=>setSelectedIndices(current=>multiSelect
+    ? current.includes(index)?current.filter(i=>i!==index):[...current,index].sort((a,b)=>a-b)
+    : [index]);
+  const changeMultiSelect=enabled=>{
+    setMultiSelect(enabled);
+    if(!enabled)setSelectedIndices(current=>[current[0]??0]);
+  };
+  const selectAll=()=>setSelectedIndices(candidates.map((_,i)=>i));
+  const clearSelection=()=>setSelectedIndices([]);
   const [analysisReady,setAnalysisReady]=useState(false);
   const [busy,setBusy]=useState(false), [error,setError]=useState('');
 
@@ -36,9 +46,9 @@ export function useImageAnalysis({low, high, minArea}) {
       }else{
         if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw new Error('Filformatet stöds inte.');
         const img=await readRaster(file);
-        setRaster(img);setSvgMode(false);setSvgCandidates([]);
+        setRaster(img);setSvgMode(false);setSvgCandidates([]);setCandidates([]);
       }
-      choose(0);onImported(suggestedScale);
+      resetSelection();onImported(suggestedScale);
       setFileName(file.name);
     }catch(err){setError(err.message||String(err));}
     finally{setBusy(false);}
@@ -51,13 +61,13 @@ export function useImageAnalysis({low, high, minArea}) {
     const timer=setTimeout(()=>findContoursAsync(raster.canvas,low,minArea,high)
       .then(found=>{
         if(!active)return;
-        setCandidates(found);choose(0);
+        setCandidates(found);resetSelection();
         setError(found.length?'':high===null?'Inga konturer hittades. Prova ett annat tröskelvärde.':'Inga konturer hittades. Prova att ändra intensitetsfönstret.');
       })
       .catch(err=>{if(active)setError('Bildanalysen misslyckades: '+err.message);}),80);
     return ()=>{active=false;clearTimeout(timer);};
-  },[raster,svgMode,svgCandidates,analysisReady,low,high,minArea,choose]);
+  },[raster,svgMode,svgCandidates,analysisReady,low,high,minArea,resetSelection]);
 
   const selectedCandidates=useMemo(()=>selectedIndices.map(i=>candidates[i]).filter(Boolean),[selectedIndices,candidates]);
-  return {fileName,raster,svgMode,candidates,chosen:selectedIndices[0]??0,choose,selectedCandidates,busy,error,importFile};
+  return {fileName,raster,svgMode,candidates,selectedIndices,multiSelect,changeMultiSelect,selectAll,clearSelection,choose,selectedCandidates,busy,error,importFile};
 }

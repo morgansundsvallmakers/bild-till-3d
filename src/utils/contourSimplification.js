@@ -1,4 +1,5 @@
-import { signedArea, pointInPolygon } from './geometry.js';
+import { signedArea, pointInPolygon } from './polygon.js';
+import { asCandidates } from './contourSelection.js';
 
 // Keep the UI responsive on pathological inputs. If a safe result cannot be
 // confirmed within this budget, retain the form-preserving contour.
@@ -70,7 +71,7 @@ function intersects(a,b,c,d) {
 
 // A sweep over edge bounds checks every potentially touching pair, including
 // outer/hole and hole/hole edges. Only neighboring edges of one ring may meet.
-function validTopology(rings,budget) {
+function validEdges(rings,budget) {
   const edges=[];
   for(let r=0;r<rings.length;r++){
     const ring=rings[r],n=ring.length;
@@ -97,6 +98,10 @@ function validTopology(rings,budget) {
     }
     next.push(e);active=next;
   }
+  return true;
+}
+
+function validHoles(rings,budget) {
   for(let i=1;i<rings.length;i++){
     budget.remaining-=rings[0].length;
     if(budget.remaining<0)throw new Error('Simplification budget exceeded');
@@ -124,8 +129,58 @@ export function simplifyCandidate(candidate,scale,toleranceMM) {
         if(factor===1)return unchanged;
         continue;
       }
-      if(validTopology(result,budget)){
+      if(validEdges(result,budget)&&validHoles(result,budget)){
         return {candidate:{...candidate,points:result[0],holes:result.slice(1)},limited:factor!==1,appliedMM:mm};
+      }
+    }
+  }catch(error){
+    if(error.message!=='Simplification budget exceeded')throw error;
+  }
+  return {...unchanged,limited:true};
+}
+
+// Validate all regions together. A region wholly inside a hole is allowed,
+// but touching boundaries and overlapping filled material are not.
+function validSelection(regions,budget) {
+  if(!validEdges(regions.flat(),budget))return false;
+  for(const rings of regions)if(!validHoles(rings,budget))return false;
+  function inMaterial(point,rings){
+    const inside=ring=>{
+      budget.remaining-=ring.length;
+      if(budget.remaining<0)throw new Error('Simplification budget exceeded');
+      return pointInPolygon(point,ring);
+    };
+    return inside(rings[0])&&!rings.slice(1).some(inside);
+  }
+  for(let i=0;i<regions.length;i++){
+    for(let j=0;j<i;j++){
+      tick(budget);
+      if(inMaterial(regions[i][0][0],regions[j])||inMaterial(regions[j][0][0],regions[i]))return false;
+    }
+  }
+  return true;
+}
+
+export function simplifySelection(selection,scale,toleranceMM) {
+  const unchanged={candidate:selection,limited:false,appliedMM:0};
+  const candidates=asCandidates(selection);
+  if(!candidates.length||!Number.isFinite(scale)||scale<=0||!Number.isFinite(toleranceMM)||toleranceMM<=0)return unchanged;
+  if(candidates.length===1){
+    const result=simplifyCandidate(candidates[0],scale,toleranceMM);
+    return {...result,candidate:[result.candidate]};
+  }
+  const rings=candidates.map(c=>[c.points,...(c.holes||[])]);
+  const budget={remaining:MAX_CHECKS};
+  try{
+    for(const factor of [1,0.5,0.25,0.125]){
+      const mm=toleranceMM*factor,tol=mm/scale;
+      const result=rings.map(region=>region.map(ring=>simplifyRing(ring,tol,budget)));
+      if(result.every((region,i)=>region.every((ring,j)=>ring===rings[i][j]))){
+        if(factor===1)return unchanged;
+        continue;
+      }
+      if(validSelection(result,budget)){
+        return {candidate:candidates.map((c,i)=>({...c,points:result[i][0],holes:result[i].slice(1)})),limited:factor!==1,appliedMM:mm};
       }
     }
   }catch(error){
