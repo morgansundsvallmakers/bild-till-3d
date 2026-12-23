@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
+import HistogramControls from './HistogramControls.jsx';
 
 export default function ContourEditor({ raster, candidates, chosen, onChoose, threshold, setThreshold,
-  minArea, setMinArea, showImage, setShowImage, svgMode }) {
+  minArea, setMinArea, showImage, setShowImage, svgMode, intensityMode, setIntensityMode, windowLow, setWindowLow, windowHigh, setWindowHigh }) {
   const [zoom, setZoom] = useState(1), [offset, setOffset] = useState({ x: 0, y: 0 });
   const pointer = useRef(null);
   const viewW = raster?.width || 900, viewH = raster?.height || 650;
@@ -11,11 +12,12 @@ export default function ContourEditor({ raster, candidates, chosen, onChoose, th
   const panMove = e => { if (!pointer.current) return; setOffset({ x: pointer.current.ox + (e.clientX - pointer.current.x) * viewW / e.currentTarget.clientWidth, y: pointer.current.oy + (e.clientY - pointer.current.y) * viewH / e.currentTarget.clientHeight }); };
   return <section className="panel">
     <h2>2. Konturer</h2>
-    {!svgMode && raster && <div className="controls">
-      <label>Tröskelvärde <output>{threshold}</output><input type="range" min="0" max="255" value={threshold} onChange={e => setThreshold(Number(e.target.value))} /></label>
+    {!svgMode && raster && <>
+    <HistogramControls raster={raster} threshold={threshold} setThreshold={setThreshold} mode={intensityMode} setMode={setIntensityMode} low={windowLow} setLow={setWindowLow} high={windowHigh} setHigh={setWindowHigh}/>
+    <div className="controls">
       <label>Minsta detalj <output>{minArea} px²</output><input type="range" min="10" max="3000" step="10" value={minArea} onChange={e => setMinArea(Number(e.target.value))} /></label>
       <label className="check"><input type="checkbox" checked={showImage} onChange={e => setShowImage(e.target.checked)} /> Visa originalbild</label>
-    </div>}
+    </div></>}
     <div className="canvas-wrap">
       <svg viewBox={`0 0 ${viewW} ${viewH}`} aria-label="Välj kontur" role="img"
         onPointerDown={panStart} onPointerMove={panMove} onPointerUp={() => pointer.current = null}

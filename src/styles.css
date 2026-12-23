@@ -10,3 +10,15 @@
 .orientation-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}
 .orientation-controls select{font:inherit;color:inherit;background:#fff;border:1px solid #a8c1c9;border-radius:7px;padding:8px;max-width:100%}
 .orientation-controls .hint{flex-basis:100%}
+
+.histogram-controls{max-width:620px;margin:12px 0 18px;padding:14px;border:1px solid #d2e1e6;border-radius:12px;background:#f7fafb}
+.histogram-mode{display:flex;gap:4px;flex-wrap:wrap}
+.histogram-mode button{font-size:.84rem;padding:6px 10px}
+.histogram-plot{display:block;width:100%;height:100px;margin-top:12px;background:#edf3f5;border-radius:5px 5px 0 0;cursor:ew-resize;touch-action:pan-y}
+.histogram-gray{height:8px;background:linear-gradient(to right,#000,#fff);border:1px solid #c3d3da}
+.histogram-ticks{display:flex;justify-content:space-between;font-size:.73rem;color:#5a7684;margin-top:3px}
+.histogram-ranges{display:flex;gap:12px;margin-top:8px;flex-wrap:wrap}
+.histogram-ranges label{display:flex;flex-direction:column;gap:4px;font-size:.9rem;flex:1 1 200px;min-width:0}
+.histogram-ranges label span{display:flex;justify-content:space-between;gap:8px}
+.histogram-ranges input{width:100%;accent-color:#087f86;margin:0}
+.histogram-hint{margin:8px 0 0}

@@ -18,6 +18,8 @@ export default function App() {
   const [raster,setRaster]=useState(null), [svgMode,setSvgMode]=useState(false), [svgCandidates,setSvgCandidates]=useState([]);
   const [candidates,setCandidates]=useState([]), [chosen,setChosen]=useState(0);
   const [threshold,setThreshold]=useState(130),[minArea,setMinArea]=useState(80);
+  const [intensityMode,setIntensityMode]=useState('threshold');
+  const [windowLow,setWindowLow]=useState(80), [windowHigh,setWindowHigh]=useState(180);
   const [showImage,setShowImage]=useState(true), [scale,setScale]=useState(1), [thickness,setThickness]=useState(5);
   const [up,setUp]=useState(DEFAULT_UP);
   const [toleranceMM,setToleranceMM]=useState(0);
@@ -54,20 +56,22 @@ export default function App() {
     } catch(err){setError(err.message||String(err));}
     finally{setBusy(false);}
   }
+  const low=intensityMode==='window'?windowLow:threshold;
+  const high=intensityMode==='window'?windowHigh:null;
   useEffect(() => {
     if (svgMode) { setCandidates(svgCandidates); return; }
     if (!raster || !analysisReady) return;
     let active=true;
-    findContoursAsync(raster.canvas,threshold,minArea)
+    const timer=setTimeout(()=>findContoursAsync(raster.canvas,low,minArea,high)
       .then(found => {
         if (!active) return;
         setCandidates(found);
         setChosen(0);
-        setError(found.length ? '' : 'Inga konturer hittades. Prova ett annat tröskelvärde.');
+        setError(found.length ? '' : high===null?'Inga konturer hittades. Prova ett annat tröskelvärde.':'Inga konturer hittades. Prova att ändra intensitetsfönstret.');
       })
-      .catch(err => { if(active)setError('Bildanalysen misslyckades: '+err.message); });
-    return ()=>{active=false;};
-  },[raster,svgMode,svgCandidates,analysisReady,threshold,minArea]);
+      .catch(err => { if(active)setError('Bildanalysen misslyckades: '+err.message); }),80);
+    return ()=>{active=false;clearTimeout(timer);};
+  },[raster,svgMode,svgCandidates,analysisReady,low,high,minArea]);
   const originalCandidate=candidates[chosen]||null;
   const cleaned=useMemo(()=>cleanCandidate(originalCandidate),[originalCandidate]);
   const simplification=useMemo(()=>simplifyCandidate(cleaned,scale,toleranceMM),[cleaned,scale,toleranceMM]);
@@ -81,7 +85,7 @@ export default function App() {
     {error&&<div className="notice" role="status">{error}</div>}
     {step===0&&<ImageUpload onFile={importFile} busy={busy}/>}
     {step===1&&<ContourEditor raster={raster} candidates={candidates} chosen={chosen} onChoose={setChosen}
-      threshold={threshold} setThreshold={setThreshold}
+      threshold={threshold} setThreshold={setThreshold} intensityMode={intensityMode} setIntensityMode={setIntensityMode} windowLow={windowLow} setWindowLow={setWindowLow} windowHigh={windowHigh} setWindowHigh={setWindowHigh}
       minArea={minArea} setMinArea={setMinArea} showImage={showImage} setShowImage={setShowImage} svgMode={svgMode}/>}
     {step===2&&<Calibration candidate={originalCandidate} scale={scale} setScale={setScale}/>}
     {step===3&&<><section className="panel"><h2>Modellens tjocklek</h2>

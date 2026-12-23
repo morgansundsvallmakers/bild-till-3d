@@ -29,8 +29,9 @@ function pointInPolygon(p, poly) {
   }
   return inside;
 }
-function stitch(segments) {
+function stitch(segments, windowMode = false) {
   const adjacency = new Map();
+  const insideSide = new Map();
   const pointByKey = new Map();
   function add(a, b) {
     const ka = key(a), kb = key(b);
@@ -39,7 +40,14 @@ function stitch(segments) {
     if (!adjacency.has(kb)) adjacency.set(kb, []);
     adjacency.get(ka).push(kb); adjacency.get(kb).push(ka);
   }
-  for (const [a,b] of segments) add(a,b);
+  for (const [a,b,side] of segments) {
+    if (windowMode && key(a) === key(b)) continue;
+    add(a,b);
+    if (windowMode && side) {
+      insideSide.set(key(a)+'|'+key(b),side);
+      insideSide.set(key(b)+'|'+key(a),-side);
+    }
+  }
 
   const used = new Set(), loops = [];
   const edgeKey = (a,b) => a < b ? a + '|' + b : b + '|' + a;
@@ -49,8 +57,9 @@ function stitch(segments) {
       const loop = [pointByKey.get(start)];
       let prev = start, cur = first;
       used.add(edgeKey(prev, cur));
-      let guard = 0;
+      let guard = 0, side = 0;
       while (guard++ < segments.length * 2) {
+        if (windowMode && !side) side = insideSide.get(prev+'|'+cur)||0;
         loop.push(pointByKey.get(cur));
         if (cur === start) break;
         const nexts = adjacency.get(cur) || [];
@@ -62,6 +71,7 @@ function stitch(segments) {
       }
       if (loop.length >= 4 && key(loop[0]) === key(loop[loop.length - 1])) {
         loop.pop();
+        if (windowMode) loop.foreground = side !== 0 && Math.sign(area(loop)) === side;
         loops.push(loop);
       }
     }
@@ -69,9 +79,13 @@ function stitch(segments) {
   return loops;
 }
 
-function marchingSquares(data, width, height, threshold) {
+function marchingSquares(data, width, height, threshold, upper = null) {
   const segments = [];
-  const inside = v => v >= threshold;
+  const windowMode = upper !== null;
+  const inside = v => v >= threshold && (!windowMode || v <= upper);
+  // When one sample is outside the window, interpolate at the actual
+  // lower or upper intensity limit, not at a binary-mask midpoint.
+  const edgeLevel = (a,b) => !windowMode ? threshold : (inside(a) ? b : a) < threshold ? threshold : upper;
   for (let y = 0; y < height - 1; y++) {
     for (let x = 0; x < width - 1; x++) {
       const v0 = grayAt(data,width,x,y);
@@ -82,11 +96,22 @@ function marchingSquares(data, width, height, threshold) {
       const code = b0 | (b1<<1) | (b2<<2) | (b3<<3);
       if (code===0 || code===15) continue;
       const p0={x,y}, p1={x:x+1,y}, p2={x:x+1,y:y+1}, p3={x,y:y+1};
-      const e0=()=>interp(p0,p1,v0,v1,threshold);
-      const e1=()=>interp(p1,p2,v1,v2,threshold);
-      const e2=()=>interp(p3,p2,v3,v2,threshold);
-      const e3=()=>interp(p0,p3,v0,v3,threshold);
-      const pair=(a,b)=>segments.push([a(),b()]);
+      const e0=()=>interp(p0,p1,v0,v1,edgeLevel(v0,v1));
+      const e1=()=>interp(p1,p2,v1,v2,edgeLevel(v1,v2));
+      const e2=()=>interp(p3,p2,v3,v2,edgeLevel(v3,v2));
+      const e3=()=>interp(p0,p3,v0,v3,edgeLevel(v0,v3));
+      const pair=(a,b)=>{
+        const pa=a(),pb=b();
+        if(!windowMode){segments.push([pa,pb]);return;}
+        // Determine which side is selected using a corner of either crossed edge.
+        const ends = e => e===e0?[[p0,b0],[p1,b1]]:e===e1?[[p1,b1],[p2,b2]]:e===e2?[[p3,b3],[p2,b2]]:[[p0,b0],[p3,b3]];
+        let side=0;
+        for(const [p,selected] of [...ends(a),...ends(b)]){
+          const cross=(pb.x-pa.x)*(p.y-pa.y)-(pb.y-pa.y)*(p.x-pa.x);
+          if(Math.abs(cross)>1e-12){side=Math.sign(cross)*(selected?1:-1);break;}
+        }
+        segments.push([pa,pb,side]);
+      };
       switch(code){
         case 1: pair(e3,e0); break;
         case 2: pair(e0,e1); break;
@@ -113,29 +138,29 @@ function marchingSquares(data, width, height, threshold) {
       }
     }
   }
-  return stitch(segments);
+  return stitch(segments,windowMode);
 }
-function buildCandidates(loops, minArea) {
+function buildCandidates(loops, minArea, windowMode = false) {
   const items = loops.map((points,id) => ({
-    id, points, area: Math.abs(area(points))
+    id, points, area: Math.abs(area(points)), foreground: points.foreground
   })).filter(x => x.points.length >= 3 && x.area >= minArea)
     .sort((a,b)=>b.area-a.area);
 
   for (const item of items) {
     item.depth = items.filter(other => other.area > item.area && pointInPolygon(item.points[0], other.points)).length;
   }
-  const outers = items.filter(x => x.depth % 2 === 0);
+  const outers = items.filter(x => windowMode ? x.foreground : x.depth % 2 === 0);
   for (const outer of outers) {
     const holes = items.filter(h => h.depth === outer.depth + 1 &&
-      h.area < outer.area && pointInPolygon(h.points[0], outer.points));
+      (!windowMode || !h.foreground) && h.area < outer.area && pointInPolygon(h.points[0], outer.points));
     outer.holes = holes.map(h => h.points);
   }
   return outers.map(({id,points,area,holes})=>({id,points,area,holes})).slice(0,30);
 }
-function analyse({ id, pixels, width, height, threshold, minArea }) {
+function analyse({ id, pixels, width, height, threshold, minArea, upper = null }) {
   const data = new Uint8ClampedArray(pixels);
-  const loops = marchingSquares(data,width,height,threshold);
-  const candidates = buildCandidates(loops,minArea);
+  const loops = marchingSquares(data,width,height,threshold,upper);
+  const candidates = buildCandidates(loops,minArea,upper !== null);
   self.postMessage({ type:'result', id, candidates });
 }
 self.onmessage = event => {
